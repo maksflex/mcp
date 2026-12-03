@@ -39,7 +39,7 @@ type Client struct {
 // New makes a Client and fills the defaults of the options.
 func New(opts Options) *Client {
 	if opts.Doer == nil {
-		opts.Doer = &http.Client{}
+		opts.Doer = &http.Client{CheckRedirect: refuseRedirect}
 	}
 	if opts.Sleep == nil {
 		opts.Sleep = sleep
@@ -66,6 +66,10 @@ func (c *Client) ListMembers(ctx context.Context, slug string) ([]byte, error) {
 		return nil, errInvalidSlug
 	}
 	return c.get(ctx, "/api/orgs/"+url.PathEscape(slug)+"/members")
+}
+
+func refuseRedirect(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
 }
 
 func (c *Client) get(ctx context.Context, path string) ([]byte, error) {

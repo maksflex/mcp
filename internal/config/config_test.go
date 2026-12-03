@@ -43,6 +43,15 @@ func TestConfig_URLRules(t *testing.T) {
 		"localhost:8080":             false,
 		"https://user:pw@host.test":  false,
 		"not a url":                  false,
+		"HTTP://LOCALHOST:8080":      true,
+		"http://localhost.:8080":     false,
+		"http://127.0.0.1.evil.test": false,
+		"http://[::ffff:127.0.0.1]":  false,
+		"http://user@localhost":      false,
+		"https://:8080":              false,
+		"https://example.com?a=1":    false,
+		"https://example.com?":       false,
+		"https://example.com#top":    false,
 	}
 	for raw, ok := range cases {
 		_, err := config.Load(env(map[string]string{config.EnvToken: fakeToken, config.EnvAPIURL: raw}))

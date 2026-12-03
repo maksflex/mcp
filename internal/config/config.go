@@ -60,11 +60,14 @@ func Load(getenv func(string) string) (Config, error) {
 
 func validateAPIURL(raw string) (string, error) {
 	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
+	if err != nil || u.Hostname() == "" {
 		return "", &Error{Message: fmt.Sprintf("%s must be a full URL, for example %s.", EnvAPIURL, DefaultAPIURL)}
 	}
 	if u.User != nil {
 		return "", &Error{Message: fmt.Sprintf("%s must not contain a user name or a password.", EnvAPIURL)}
+	}
+	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return "", &Error{Message: fmt.Sprintf("%s must not contain a query or a fragment.", EnvAPIURL)}
 	}
 	if !schemeAllowed(u) {
 		return "", &Error{Message: fmt.Sprintf("%s must use HTTPS. Plain HTTP works only for localhost.", EnvAPIURL)}

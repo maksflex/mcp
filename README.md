@@ -1,2 +1,68 @@
-# mcp
-MaksFlex MCP server: read your MaksFlex organization data from AI agents
+# MaksFlex MCP server
+
+This program is a Model Context Protocol (MCP) server for MaksFlex. An AI agent uses it to read the data of your organization. The server talks to the agent on standard input and output (stdio).
+
+All tools only read data. No tool changes anything in MaksFlex.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `list_organizations` | Gets the organization of the agent token. |
+| `get_organization` | Gets one organization by its slug. |
+| `list_members` | Gets the members of one organization by its slug. |
+
+Each tool returns the JSON body of the API answer without a change. When the API returns an error, the tool returns an error with the API code and message.
+
+## Install
+
+Install with Go:
+
+```sh
+go install github.com/maksflex/mcp/cmd/maksflex-mcp@latest
+```
+
+Or download a binary from the [releases page](https://github.com/maksflex/mcp/releases). Each release has a file for darwin, linux and windows, on amd64 and arm64, with a SHA-256 checksum file. Unpack the file and put `maksflex-mcp` in a directory of your `PATH`.
+
+## Get an agent token
+
+An owner or an admin of the organization makes an agent token in the settings of MaksFlex. Give the token only the scopes that you need:
+
+| Scope | Tools that need it |
+|---|---|
+| `org:read` | `list_organizations`, `get_organization` |
+| `members:read` | `list_members` |
+
+A call without the right scope returns the error `missing_scope`.
+
+## Configure
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `MAKSFLEX_TOKEN` | yes | The agent token. |
+| `MAKSFLEX_API_URL` | no | The base URL of the API. The default is `https://app.maksflex.com`. |
+
+The URL must use HTTPS. Plain HTTP works only for `localhost`, `127.0.0.1` and `::1`. When the configuration is not valid, the server writes a message to standard error and stops with exit code 2.
+
+The server never writes the token to standard output, to standard error or to a tool result.
+
+## Use with Claude Code
+
+```sh
+claude mcp add maksflex --env MAKSFLEX_TOKEN=<token> -- maksflex-mcp
+```
+
+Replace `<token>` with your agent token.
+
+## Network behavior
+
+Each request has a time limit of 10 seconds. The server retries a failed request at most 2 times, after about 1 second and then about 2 seconds. It retries only after a network error or after HTTP 502, 503 or 504.
+
+## Develop
+
+```sh
+go test ./...
+golangci-lint run
+```
+
+The rules for code and comments are in [CLAUDE.md](CLAUDE.md). The licence is Apache-2.0.

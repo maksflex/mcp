@@ -1,0 +1,68 @@
+package tools_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/maksflex/mcp/internal/tools"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type fakeReader struct {
+	body []byte
+	err  error
+	slug string
+}
+
+func (f *fakeReader) ListOrgs(context.Context) ([]byte, error) { return f.body, f.err }
+
+func (f *fakeReader) OpenOrg(_ context.Context, slug string) ([]byte, error) {
+	f.slug = slug
+	return f.body, f.err
+}
+
+func (f *fakeReader) ListMembers(_ context.Context, slug string) ([]byte, error) {
+	f.slug = slug
+	return f.body, f.err
+}
+
+func connect(t *testing.T, reader tools.Reader) *mcp.ClientSession {
+	t.Helper()
+	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
+	tools.Register(server, reader)
+	serverSide, clientSide := mcp.NewInMemoryTransports()
+	ctx := context.Background()
+	serverSession, err := server.Connect(ctx, serverSide, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = serverSession.Close() })
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "0"}, nil)
+	session, err := client.Connect(ctx, clientSide, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = session.Close() })
+	return session
+}
+
+func call(t *testing.T, session *mcp.ClientSession, name string, args map[string]any) *mcp.CallToolResult {
+	t.Helper()
+	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+func textOf(t *testing.T, res *mcp.CallToolResult) string {
+	t.Helper()
+	if len(res.Content) != 1 {
+		t.Fatalf("content has %d items, want 1", len(res.Content))
+	}
+	text, ok := res.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("content is %T, want text", res.Content[0])
+	}
+	return text.Text
+}

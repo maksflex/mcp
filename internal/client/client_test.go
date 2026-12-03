@@ -128,13 +128,13 @@ func TestClient_StopsWhenTheContextEnds(t *testing.T) {
 }
 
 // Covers: AGENT-14
-func TestClient_SendsTokenAndEscapesSlug(t *testing.T) {
+func TestClient_SendsTokenAndBuildsPath(t *testing.T) {
 	c, doer, _ := newTestClient(step{status: 200, body: `{}`})
-	if _, err := c.ListMembers(context.Background(), "a/b c"); err != nil {
+	if _, err := c.ListMembers(context.Background(), "acme-1"); err != nil {
 		t.Fatal(err)
 	}
 	req := doer.reqs[0]
-	if got := req.URL.EscapedPath(); got != "/api/orgs/a%2Fb%20c/members" {
+	if got := req.URL.EscapedPath(); got != "/api/orgs/acme-1/members" {
 		t.Errorf("path = %q", got)
 	}
 	if req.Header.Get("Authorization") != "Bearer "+fakeToken {
@@ -164,5 +164,23 @@ func TestClient_ErrorShowsRetryAfterAndHandlesPlainBodies(t *testing.T) {
 func TestClient_TimeoutIs10Seconds(t *testing.T) {
 	if client.RequestTimeout != 10*time.Second {
 		t.Errorf("RequestTimeout = %v, want 10s", client.RequestTimeout)
+	}
+}
+
+// Covers: AGENT-14
+func TestClient_RejectsBadSlugBeforeAnyRequest(t *testing.T) {
+	bad := []string{"", ".", "..", "a/b", "%2e%2e", "ab", "A-corp", "a b c", "a\nb", "acme\x00", "a.b.c", strings.Repeat("a", 40)}
+	for _, slug := range bad {
+		c, doer, _ := newTestClient(step{status: 200, body: `{}`})
+		_, err1 := c.OpenOrg(context.Background(), slug)
+		_, err2 := c.ListMembers(context.Background(), slug)
+		if err1 == nil || err2 == nil || len(doer.reqs) != 0 {
+			t.Errorf("slug %q: want errors and no request, got %v %v %d", slug, err1, err2, len(doer.reqs))
+		}
+	}
+	for _, slug := range []string{"acme", "acme-1", "a-b", "123", strings.Repeat("a", 39)} {
+		if !client.ValidSlug(slug) {
+			t.Errorf("slug %q: want valid", slug)
+		}
 	}
 }

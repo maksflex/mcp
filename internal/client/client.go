@@ -54,11 +54,17 @@ func (c *Client) ListOrgs(ctx context.Context) ([]byte, error) {
 
 // OpenOrg calls the operation openOrg and returns the body of the answer.
 func (c *Client) OpenOrg(ctx context.Context, slug string) ([]byte, error) {
+	if !ValidSlug(slug) {
+		return nil, errInvalidSlug
+	}
 	return c.get(ctx, "/api/orgs/"+url.PathEscape(slug))
 }
 
 // ListMembers calls the operation listMembers and returns the body of the answer.
 func (c *Client) ListMembers(ctx context.Context, slug string) ([]byte, error) {
+	if !ValidSlug(slug) {
+		return nil, errInvalidSlug
+	}
 	return c.get(ctx, "/api/orgs/"+url.PathEscape(slug)+"/members")
 }
 

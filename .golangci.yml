@@ -1,0 +1,33 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - misspell
+    - revive
+    - funlen
+    - gocyclo
+    - nestif
+    - gocognit
+
+  # Code style limits. See CLAUDE.md "Code style".
+  settings:
+    funlen:
+      lines: 80
+      statements: 50
+    gocyclo:
+      min-complexity: 10
+    nestif:
+      min-complexity: 4
+    gocognit:
+      min-complexity: 20
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

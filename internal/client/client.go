@@ -1,0 +1,106 @@
+// Package client is a small client for the read operations of the MaksFlex API.
+package client
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+const (
+	// RequestTimeout is the time limit of one HTTP attempt.
+	RequestTimeout = 10 * time.Second
+	// MaxBodyBytes is the largest answer body that the client reads.
+	MaxBodyBytes = 4 << 20
+)
+
+// Doer sends an HTTP request. The type *http.Client implements it.
+type Doer interface {
+	Do(req *http.Request) (*http.Response, error)
+}
+
+// Options sets up a Client. Doer and Sleep have defaults for production use.
+type Options struct {
+	BaseURL   string
+	Token     string
+	UserAgent string
+	Doer      Doer
+	Sleep     func(ctx context.Context, d time.Duration) error
+}
+
+// Client calls the read operations of the API with an agent token.
+type Client struct {
+	opts Options
+}
+
+// New makes a Client and fills the defaults of the options.
+func New(opts Options) *Client {
+	if opts.Doer == nil {
+		opts.Doer = &http.Client{}
+	}
+	if opts.Sleep == nil {
+		opts.Sleep = sleep
+	}
+	return &Client{opts: opts}
+}
+
+// ListOrgs calls the operation listOrgs and returns the body of the answer.
+func (c *Client) ListOrgs(ctx context.Context) ([]byte, error) {
+	return c.get(ctx, "/api/orgs")
+}
+
+// OpenOrg calls the operation openOrg and returns the body of the answer.
+func (c *Client) OpenOrg(ctx context.Context, slug string) ([]byte, error) {
+	return c.get(ctx, "/api/orgs/"+url.PathEscape(slug))
+}
+
+// ListMembers calls the operation listMembers and returns the body of the answer.
+func (c *Client) ListMembers(ctx context.Context, slug string) ([]byte, error) {
+	return c.get(ctx, "/api/orgs/"+url.PathEscape(slug)+"/members")
+}
+
+func (c *Client) get(ctx context.Context, path string) ([]byte, error) {
+	for retry := 0; ; retry++ {
+		body, err := c.attempt(ctx, path)
+		if err == nil || retry >= MaxRetries || ctx.Err() != nil || !retryable(err) {
+			return body, err
+		}
+		if err := c.opts.Sleep(ctx, backoff(retry)); err != nil {
+			return nil, err
+		}
+	}
+}
+
+func (c *Client) attempt(ctx context.Context, path string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, RequestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.opts.BaseURL+path, nil)
+	if err != nil {
+		return nil, errRequestInvalid
+	}
+	req.Header.Set("Authorization", "Bearer "+c.opts.Token)
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", c.opts.UserAgent)
+	resp, err := c.opts.Doer.Do(req)
+	if err != nil {
+		return nil, errNetwork
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxBodyBytes))
+	if err != nil {
+		return nil, errBodyRead
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, newAPIError(resp, body)
+	}
+	return body, nil
+}
+
+var (
+	errRequestInvalid = errors.New("request_failed: the request is not valid")
+	errNetwork        = errors.New("request_failed: the API did not answer in time or the network failed")
+	errBodyRead       = errors.New("request_failed: the answer of the API was cut")
+)

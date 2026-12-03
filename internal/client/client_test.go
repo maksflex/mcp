@@ -1,0 +1,168 @@
+package client_test
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/maksflex/mcp/internal/client"
+)
+
+const fakeToken = "mfx_at_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+type step struct {
+	status int
+	body   string
+	header map[string]string
+	err    error
+}
+
+type scriptedDoer struct {
+	steps []step
+	reqs  []*http.Request
+}
+
+func (d *scriptedDoer) Do(req *http.Request) (*http.Response, error) {
+	d.reqs = append(d.reqs, req)
+	s := d.steps[min(len(d.reqs), len(d.steps))-1]
+	if s.err != nil {
+		return nil, s.err
+	}
+	resp := &http.Response{
+		StatusCode: s.status,
+		Header:     http.Header{},
+		Body:       io.NopCloser(strings.NewReader(s.body)),
+	}
+	for k, v := range s.header {
+		resp.Header.Set(k, v)
+	}
+	return resp, nil
+}
+
+type recorder struct{ waits []time.Duration }
+
+func (r *recorder) sleep(_ context.Context, d time.Duration) error {
+	r.waits = append(r.waits, d)
+	return nil
+}
+
+func newTestClient(steps ...step) (*client.Client, *scriptedDoer, *recorder) {
+	doer := &scriptedDoer{steps: steps}
+	rec := &recorder{}
+	c := client.New(client.Options{
+		BaseURL: "https://api.test", Token: fakeToken, UserAgent: "maksflex-mcp/test",
+		Doer: doer, Sleep: rec.sleep,
+	})
+	return c, doer, rec
+}
+
+// Covers: AGENT-14, NFR-AVAIL-5
+func TestClient_RetriesReadsTwice(t *testing.T) {
+	c, doer, rec := newTestClient(step{status: 503}, step{status: 502}, step{status: 200, body: `{"ok":true}`})
+	body, err := c.ListOrgs(context.Background())
+	if err != nil || string(body) != `{"ok":true}` {
+		t.Fatalf("body = %q, err = %v", body, err)
+	}
+	if len(doer.reqs) != 1+client.MaxRetries {
+		t.Errorf("attempts = %d, want %d", len(doer.reqs), 1+client.MaxRetries)
+	}
+	for i, base := range []time.Duration{time.Second, 2 * time.Second} {
+		if got := rec.waits[i]; got < base || got >= base+client.MaxJitter {
+			t.Errorf("wait %d = %v, want %v plus jitter below %v", i, got, base, client.MaxJitter)
+		}
+	}
+}
+
+// Covers: NFR-AVAIL-5
+func TestClient_GivesUpAfterTwoRetries(t *testing.T) {
+	c, doer, _ := newTestClient(step{status: 504, body: `{"error":"upstream","message":"Try later."}`})
+	_, err := c.ListOrgs(context.Background())
+	var apiErr *client.APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != "upstream" {
+		t.Fatalf("err = %v, want the API error", err)
+	}
+	if len(doer.reqs) != 3 {
+		t.Errorf("attempts = %d, want 3", len(doer.reqs))
+	}
+}
+
+// Covers: NFR-AVAIL-5
+func TestClient_RetriesNetworkErrors(t *testing.T) {
+	c, doer, _ := newTestClient(step{err: errors.New("connection reset")}, step{status: 200, body: `{}`})
+	if _, err := c.ListOrgs(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(doer.reqs) != 2 {
+		t.Errorf("attempts = %d, want 2", len(doer.reqs))
+	}
+}
+
+// Covers: NFR-AVAIL-5
+func TestClient_DoesNotRetryOtherStatuses(t *testing.T) {
+	for _, status := range []int{401, 403, 404, 429, 500} {
+		c, doer, _ := newTestClient(step{status: status, body: `{"error":"x","message":"y"}`})
+		if _, err := c.OpenOrg(context.Background(), "acme"); err == nil {
+			t.Fatalf("status %d: want an error", status)
+		}
+		if len(doer.reqs) != 1 {
+			t.Errorf("status %d: attempts = %d, want 1", status, len(doer.reqs))
+		}
+	}
+}
+
+// Covers: NFR-AVAIL-5
+func TestClient_StopsWhenTheContextEnds(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	c, doer, _ := newTestClient(step{err: context.Canceled})
+	if _, err := c.ListOrgs(ctx); err == nil {
+		t.Fatal("want an error")
+	}
+	if len(doer.reqs) != 1 {
+		t.Errorf("attempts = %d, want 1", len(doer.reqs))
+	}
+}
+
+// Covers: AGENT-14
+func TestClient_SendsTokenAndEscapesSlug(t *testing.T) {
+	c, doer, _ := newTestClient(step{status: 200, body: `{}`})
+	if _, err := c.ListMembers(context.Background(), "a/b c"); err != nil {
+		t.Fatal(err)
+	}
+	req := doer.reqs[0]
+	if got := req.URL.EscapedPath(); got != "/api/orgs/a%2Fb%20c/members" {
+		t.Errorf("path = %q", got)
+	}
+	if req.Header.Get("Authorization") != "Bearer "+fakeToken {
+		t.Error("the request has no bearer token")
+	}
+	if req.Header.Get("User-Agent") != "maksflex-mcp/test" {
+		t.Errorf("user agent = %q", req.Header.Get("User-Agent"))
+	}
+	if _, ok := req.Context().Deadline(); !ok {
+		t.Error("the request has no timeout")
+	}
+}
+
+// Covers: AGENT-14
+func TestClient_ErrorShowsRetryAfterAndHandlesPlainBodies(t *testing.T) {
+	c, _, _ := newTestClient(step{status: 429, body: `{"error":"rate_limited","message":"Slow down."}`, header: map[string]string{"Retry-After": "7"}})
+	_, err := c.ListOrgs(context.Background())
+	if err == nil || err.Error() != "rate_limited: Slow down. Retry after 7 seconds." {
+		t.Errorf("err = %v", err)
+	}
+	c, _, _ = newTestClient(step{status: 500, body: "<html>"})
+	if _, err = c.ListOrgs(context.Background()); err == nil || err.Error() != "http_500: internal server error" {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestClient_TimeoutIs10Seconds(t *testing.T) {
+	if client.RequestTimeout != 10*time.Second {
+		t.Errorf("RequestTimeout = %v, want 10s", client.RequestTimeout)
+	}
+}

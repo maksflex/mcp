@@ -51,10 +51,10 @@ func Run(ctx context.Context, getenv func(string) string, streams IO) int {
 	return 0
 }
 
-// NewServer makes an MCP server with the three tools.
-func NewServer(reader tools.Reader) *mcp.Server {
+// NewServer makes an MCP server with all tools.
+func NewServer(api tools.API) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: Version()}, nil)
-	tools.Register(server, reader)
+	tools.Register(server, api)
 	return server
 }
 

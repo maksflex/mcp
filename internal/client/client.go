@@ -1,4 +1,4 @@
-// Package client is a small client for the read operations of the MaksFlex API.
+// Package client is a small client for the operations of the MaksFlex API that the tools use.
 package client
 
 import (
@@ -29,9 +29,10 @@ type Options struct {
 	UserAgent string
 	Doer      Doer
 	Sleep     func(ctx context.Context, d time.Duration) error
+	NewKey    func() string
 }
 
-// Client calls the read operations of the API with an agent token.
+// Client calls the operations of the API with an agent token.
 type Client struct {
 	opts Options
 }
@@ -43,6 +44,9 @@ func New(opts Options) *Client {
 	}
 	if opts.Sleep == nil {
 		opts.Sleep = sleep
+	}
+	if opts.NewKey == nil {
+		opts.NewKey = newIdempotencyKey
 	}
 	return &Client{opts: opts}
 }
@@ -81,8 +85,12 @@ func refuseRedirect(*http.Request, []*http.Request) error {
 }
 
 func (c *Client) get(ctx context.Context, path string) ([]byte, error) {
+	return c.send(ctx, request{method: http.MethodGet, path: path})
+}
+
+func (c *Client) send(ctx context.Context, r request) ([]byte, error) {
 	for retry := 0; ; retry++ {
-		body, err := c.attempt(ctx, path)
+		body, err := c.attempt(ctx, r)
 		if err == nil || retry >= MaxRetries || ctx.Err() != nil || !retryable(err) {
 			return body, err
 		}
@@ -92,16 +100,13 @@ func (c *Client) get(ctx context.Context, path string) ([]byte, error) {
 	}
 }
 
-func (c *Client) attempt(ctx context.Context, path string) ([]byte, error) {
+func (c *Client) attempt(ctx context.Context, r request) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, RequestTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.opts.BaseURL+path, nil)
+	req, err := r.build(ctx, c.opts)
 	if err != nil {
 		return nil, errRequestInvalid
 	}
-	req.Header.Set("Authorization", "Bearer "+c.opts.Token)
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", c.opts.UserAgent)
 	resp, err := c.opts.Doer.Do(req)
 	if err != nil {
 		return nil, errNetwork

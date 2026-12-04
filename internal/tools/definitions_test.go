@@ -13,19 +13,20 @@ import (
 
 const steLintScript = "../../tools/ste-lint/ste-lint.py"
 
-// Covers: AGENT-15, AGENT-18
+// Covers: AGENT-15, AGENT-18, RS-10, RS-11
 func TestTools_ReadOnlyHint(t *testing.T) {
 	session := connect(t, &fakeReader{})
 	list, err := session.ListTools(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list.Tools) != 4 {
-		t.Fatalf("server has %d tools, want 4", len(list.Tools))
+	if len(list.Tools) != 6 {
+		t.Fatalf("server has %d tools, want 6", len(list.Tools))
 	}
 	for _, tool := range list.Tools {
-		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
-			t.Errorf("tool %s has no readOnlyHint", tool.Name)
+		readOnly := tool.Annotations != nil && tool.Annotations.ReadOnlyHint
+		if want := tool.Name != tools.NameSetRepositoryTracking; readOnly != want {
+			t.Errorf("tool %s: readOnlyHint = %v, want %v", tool.Name, readOnly, want)
 		}
 	}
 }

@@ -43,6 +43,15 @@ func TestTools_ReturnAPIBodyUnchanged(t *testing.T) {
 	}
 }
 
+func marshal(t *testing.T, v any) string {
+	t.Helper()
+	out, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}
+
 func jsonEqual(t *testing.T, a, b string) bool {
 	t.Helper()
 	var left, right any

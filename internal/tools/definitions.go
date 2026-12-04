@@ -12,6 +12,10 @@ const (
 	NameListMembers = "list_members"
 	// NameListConnections is the name of the tool for the operation listConnections.
 	NameListConnections = "list_connections"
+	// NameListRepositories is the name of the tool for the operation listRepositories.
+	NameListRepositories = "list_repositories"
+	// NameSetRepositoryTracking is the name of the tool for the operation changeRepository.
+	NameSetRepositoryTracking = "set_repository_tracking"
 
 	// InputOrganization is the name of the input that holds the slug.
 	InputOrganization = "organization"
@@ -32,13 +36,15 @@ const (
 		"The token must have the scope connections:read."
 )
 
-// Definitions returns the four tools with their descriptions and schemas.
+// Definitions returns all tools with their descriptions and schemas.
 func Definitions() []*mcp.Tool {
 	return []*mcp.Tool{
 		readTool(NameListOrganizations, descListOrganizations, noInputSchema()),
 		readTool(NameGetOrganization, descGetOrganization, slugInputSchema()),
 		readTool(NameListMembers, descListMembers, slugInputSchema()),
 		readTool(NameListConnections, descListConnections, slugInputSchema()),
+		readTool(NameListRepositories, descListRepositories, listRepositoriesSchema()),
+		writeTool(NameSetRepositoryTracking, descSetRepositoryTracking, setTrackingSchema()),
 	}
 }
 

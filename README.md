@@ -1,8 +1,8 @@
 # MaksFlex MCP server
 
-This program is a Model Context Protocol (MCP) server for MaksFlex. An AI agent uses it to read the data of your organization. The server talks to the agent on standard input and output (stdio).
+This program is a Model Context Protocol (MCP) server for MaksFlex. An AI agent uses it to read the data of your organization and to choose the repositories that MaksFlex tracks. The server talks to the agent on standard input and output (stdio).
 
-All tools only read data. No tool changes anything in MaksFlex.
+Five tools only read data. The tool `set_repository_tracking` changes data: it changes the tracking of one repository.
 
 ## Tools
 
@@ -12,6 +12,10 @@ All tools only read data. No tool changes anything in MaksFlex.
 | `get_organization` | Gets one organization by its slug. |
 | `list_members` | Gets the members of one organization by its slug. |
 | `list_connections` | Gets the GitHub connections of one organization by its slug. |
+| `list_repositories` | Gets the repositories of one organization, with an optional search, an optional tracked filter and a cursor. |
+| `set_repository_tracking` | Changes the tracked flag, the shadow flag or both of one repository. Only an owner or an admin can do this. |
+
+`list_repositories` has the inputs `organization`, `search`, `tracked` and `cursor`. `set_repository_tracking` has the inputs `organization`, `repository` (the id of the repository), `tracked` and `shadow`. Set `tracked`, `shadow` or both.
 
 Each tool returns the JSON body of the API answer without a change. When the API returns an error, the tool returns an error with the API code and message.
 
@@ -34,6 +38,8 @@ An owner or an admin of the organization makes an agent token in the settings of
 | `org:read` | `list_organizations`, `get_organization` |
 | `members:read` | `list_members` |
 | `connections:read` | `list_connections` |
+| `repositories:read` | `list_repositories` |
+| `repositories:write` | `set_repository_tracking` |
 
 A call without the right scope returns the error `missing_scope`.
 
@@ -58,7 +64,7 @@ Replace `<token>` with your agent token.
 
 ## Network behavior
 
-Each request has a time limit of 10 seconds. The server retries a failed request at most 2 times, after about 1 second and then about 2 seconds. It retries only after a network error or after HTTP 502, 503 or 504.
+Each request has a time limit of 10 seconds. The server retries a failed request at most 2 times, after about 1 second and then about 2 seconds. It retries only after a network error or after HTTP 502, 503 or 504. Each change request has one `Idempotency-Key`, and a retry sends the same key, so a retry does not change the repository twice.
 
 ## Develop
 

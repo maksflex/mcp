@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/maksflex/mcp/internal/client"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -14,10 +15,23 @@ type Reader interface {
 	OpenOrg(ctx context.Context, slug string) ([]byte, error)
 	ListMembers(ctx context.Context, slug string) ([]byte, error)
 	ListConnections(ctx context.Context, slug string) ([]byte, error)
+	ListRepositories(ctx context.Context, slug string, filter client.RepositoryFilter) ([]byte, error)
 }
 
-// Register adds the four tools to the server.
-func Register(server *mcp.Server, reader Reader) {
+// Writer is the write access to the API that the tools need.
+type Writer interface {
+	ChangeRepository(ctx context.Context, slug, id string, change client.RepositoryChange) ([]byte, error)
+}
+
+// API is the access to the API that all tools need.
+type API interface {
+	Reader
+	Writer
+}
+
+// Register adds all tools to the server.
+func Register(server *mcp.Server, api API) {
+	reader := api
 	defs := Definitions()
 	server.AddTool(defs[0], func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		return toResult(reader.ListOrgs(ctx))
@@ -25,6 +39,8 @@ func Register(server *mcp.Server, reader Reader) {
 	server.AddTool(defs[1], slugHandler(reader.OpenOrg))
 	server.AddTool(defs[2], slugHandler(reader.ListMembers))
 	server.AddTool(defs[3], slugHandler(reader.ListConnections))
+	server.AddTool(defs[4], listRepositoriesHandler(reader))
+	server.AddTool(defs[5], setTrackingHandler(api))
 }
 
 func slugHandler(call func(ctx context.Context, slug string) ([]byte, error)) mcp.ToolHandler {
@@ -69,6 +85,6 @@ func toResult(body []byte, err error) (*mcp.CallToolResult, error) {
 func errorResult(err error) *mcp.CallToolResult {
 	return &mcp.CallToolResult{
 		IsError: true,
-		Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
+		Content: []mcp.Content{&mcp.TextContent{Text: errorText(err)}},
 	}
 }

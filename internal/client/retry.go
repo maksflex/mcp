@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	// MaxRetries is the number of retries of a failed read.
+	// MaxRetries is the number of retries of a failed request.
 	MaxRetries = 2
 	// BaseBackoff is the wait before the first retry. Each next wait is twice as long.
 	BaseBackoff = time.Second

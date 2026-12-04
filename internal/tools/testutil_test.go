@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/maksflex/mcp/internal/client"
 	"github.com/maksflex/mcp/internal/tools"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -13,6 +14,10 @@ type fakeReader struct {
 	err  error
 	slug string
 	op   string
+
+	filter client.RepositoryFilter
+	repoID string
+	change client.RepositoryChange
 }
 
 func (f *fakeReader) ListOrgs(context.Context) ([]byte, error) {
@@ -35,7 +40,17 @@ func (f *fakeReader) ListConnections(_ context.Context, slug string) ([]byte, er
 	return f.body, f.err
 }
 
-func connect(t *testing.T, reader tools.Reader) *mcp.ClientSession {
+func (f *fakeReader) ListRepositories(_ context.Context, slug string, filter client.RepositoryFilter) ([]byte, error) {
+	f.op, f.slug, f.filter = "ListRepositories", slug, filter
+	return f.body, f.err
+}
+
+func (f *fakeReader) ChangeRepository(_ context.Context, slug, id string, change client.RepositoryChange) ([]byte, error) {
+	f.op, f.slug, f.repoID, f.change = "ChangeRepository", slug, id, change
+	return f.body, f.err
+}
+
+func connect(t *testing.T, reader tools.API) *mcp.ClientSession {
 	t.Helper()
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	tools.Register(server, reader)

@@ -45,7 +45,7 @@ func TestConfig_LocalhostIsAllowed(t *testing.T) {
 		names = append(names, tool.Name)
 	}
 	slices.Sort(names)
-	want := "get_organization,list_connections,list_members,list_organizations"
+	want := "get_organization,list_connections,list_members,list_organizations,list_repositories,set_repository_tracking"
 	if got := strings.Join(names, ","); got != want {
 		t.Errorf("tools = %s, want %s", got, want)
 	}

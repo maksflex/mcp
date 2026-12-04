@@ -61,17 +61,12 @@ func listRepositoriesSchema() map[string]any {
 }
 
 func setTrackingSchema() map[string]any {
-	schema := objectSchema(map[string]any{
+	return objectSchema(map[string]any{
 		InputOrganization: stringProp(DescOrganizationInput),
 		InputRepository:   stringProp(descRepositoryInput),
 		InputTracked:      boolProp(descTrackedInput),
 		InputShadow:       boolProp(descShadowInput),
 	}, []string{InputOrganization, InputRepository})
-	schema["anyOf"] = []map[string]any{
-		{"required": []string{InputTracked}},
-		{"required": []string{InputShadow}},
-	}
-	return schema
 }
 
 func objectSchema(props map[string]any, required []string) map[string]any {

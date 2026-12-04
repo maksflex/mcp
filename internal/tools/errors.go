@@ -2,6 +2,7 @@ package tools
 
 import (
 	"errors"
+	"net/http"
 
 	"github.com/maksflex/mcp/internal/client"
 )
@@ -20,7 +21,7 @@ var conflictTexts = map[string]string{
 
 func errorText(err error) string {
 	var apiErr *client.APIError
-	if !errors.As(err, &apiErr) || apiErr.Status != 409 {
+	if !errors.As(err, &apiErr) || apiErr.Status != http.StatusConflict {
 		return err.Error()
 	}
 	text, ok := conflictTexts[apiErr.Code]

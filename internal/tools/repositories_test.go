@@ -2,6 +2,7 @@ package tools_test
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -164,5 +165,20 @@ func TestTools_RepositoryToolDescriptionsAndHints(t *testing.T) {
 	}
 	if set.Annotations == nil || set.Annotations.ReadOnlyHint {
 		t.Error("set_repository_tracking must not be read only")
+	}
+}
+
+// Covers: RS-11
+func TestTools_SchemasHaveNoTopLevelCombinators(t *testing.T) {
+	for _, tool := range tools.Definitions() {
+		var schema map[string]any
+		if err := json.Unmarshal([]byte(marshal(t, tool.InputSchema)), &schema); err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range []string{"anyOf", "oneOf", "allOf", "not"} {
+			if _, ok := schema[key]; ok {
+				t.Errorf("tool %s: the input schema has %s at the top level", tool.Name, key)
+			}
+		}
 	}
 }

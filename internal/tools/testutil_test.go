@@ -12,22 +12,26 @@ type fakeReader struct {
 	body []byte
 	err  error
 	slug string
+	op   string
 }
 
-func (f *fakeReader) ListOrgs(context.Context) ([]byte, error) { return f.body, f.err }
+func (f *fakeReader) ListOrgs(context.Context) ([]byte, error) {
+	f.op = "ListOrgs"
+	return f.body, f.err
+}
 
 func (f *fakeReader) OpenOrg(_ context.Context, slug string) ([]byte, error) {
-	f.slug = slug
+	f.op, f.slug = "OpenOrg", slug
 	return f.body, f.err
 }
 
 func (f *fakeReader) ListMembers(_ context.Context, slug string) ([]byte, error) {
-	f.slug = slug
+	f.op, f.slug = "ListMembers", slug
 	return f.body, f.err
 }
 
 func (f *fakeReader) ListConnections(_ context.Context, slug string) ([]byte, error) {
-	f.slug = slug
+	f.op, f.slug = "ListConnections", slug
 	return f.body, f.err
 }
 

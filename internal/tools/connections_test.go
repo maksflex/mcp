@@ -1,12 +1,15 @@
 package tools_test
 
 import (
+	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/maksflex/mcp/internal/client"
 	"github.com/maksflex/mcp/internal/tools"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const connectionsBody = `{"connections":[{"id":"c1",  "account_login":"acme-inc","account_type":"Organization","status":"active"}]}`
@@ -30,8 +33,30 @@ func TestTools_ListConnectionsReturnsAPIBodyUnchanged(t *testing.T) {
 	if !jsonEqual(t, string(structured), connectionsBody) {
 		t.Errorf("structured content = %s, want %s", structured, connectionsBody)
 	}
-	if reader.slug != "acme" {
-		t.Errorf("slug = %q, want acme", reader.slug)
+	if reader.op != "ListConnections" || reader.slug != "acme" {
+		t.Errorf("call = %s(%q), want ListConnections(\"acme\")", reader.op, reader.slug)
+	}
+}
+
+// Covers: AGENT-18
+func TestTools_ListConnectionsDescriptionAndHint(t *testing.T) {
+	const want = "Get the GitHub connections of one organization by its slug. " +
+		"The result shows the account name, the account type and the status of each connection. " +
+		"The token must have the scope connections:read."
+	list, err := connect(t, &fakeReader{}).ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == tools.NameListConnections })
+	if i < 0 {
+		t.Fatal("the server has no tool list_connections")
+	}
+	tool := list.Tools[i]
+	if tool.Description != want {
+		t.Errorf("description = %q, want %q", tool.Description, want)
+	}
+	if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
+		t.Error("list_connections has no readOnlyHint")
 	}
 }
 

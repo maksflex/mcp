@@ -60,10 +60,21 @@ func newTestClient(steps ...step) (*client.Client, *scriptedDoer, *recorder) {
 	return c, doer, rec
 }
 
-// Covers: AGENT-14, NFR-AVAIL-5
+// Covers: AGENT-14, AGENT-18, NFR-AVAIL-5
 func TestClient_RetriesReadsTwice(t *testing.T) {
+	reads := map[string]func(*client.Client) ([]byte, error){
+		"ListOrgs":        func(c *client.Client) ([]byte, error) { return c.ListOrgs(context.Background()) },
+		"ListConnections": func(c *client.Client) ([]byte, error) { return c.ListConnections(context.Background(), "acme") },
+	}
+	for name, read := range reads {
+		t.Run(name, func(t *testing.T) { assertRetriesTwice(t, read) })
+	}
+}
+
+func assertRetriesTwice(t *testing.T, read func(*client.Client) ([]byte, error)) {
+	t.Helper()
 	c, doer, rec := newTestClient(step{status: 503}, step{status: 502}, step{status: 200, body: `{"ok":true}`})
-	body, err := c.ListOrgs(context.Background())
+	body, err := read(c)
 	if err != nil || string(body) != `{"ok":true}` {
 		t.Fatalf("body = %q, err = %v", body, err)
 	}
@@ -127,11 +138,17 @@ func TestClient_StopsWhenTheContextEnds(t *testing.T) {
 	}
 }
 
-// Covers: AGENT-14
+// Covers: AGENT-14, AGENT-18
 func TestClient_SendsTokenAndBuildsPath(t *testing.T) {
 	c, doer, _ := newTestClient(step{status: 200, body: `{}`})
 	if _, err := c.ListMembers(context.Background(), "acme-1"); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := c.ListConnections(context.Background(), "acme-1"); err != nil {
+		t.Fatal(err)
+	}
+	if got := doer.reqs[1].URL.EscapedPath(); got != "/api/orgs/acme-1/connections" {
+		t.Errorf("connections path = %q", got)
 	}
 	req := doer.reqs[0]
 	if got := req.URL.EscapedPath(); got != "/api/orgs/acme-1/members" {
@@ -167,15 +184,16 @@ func TestClient_TimeoutIs10Seconds(t *testing.T) {
 	}
 }
 
-// Covers: AGENT-14
+// Covers: AGENT-14, AGENT-18
 func TestClient_RejectsBadSlugBeforeAnyRequest(t *testing.T) {
 	bad := []string{"", ".", "..", "a/b", "%2e%2e", "ab", "A-corp", "a b c", "a\nb", "acme\x00", "a.b.c", strings.Repeat("a", 40)}
 	for _, slug := range bad {
 		c, doer, _ := newTestClient(step{status: 200, body: `{}`})
 		_, err1 := c.OpenOrg(context.Background(), slug)
 		_, err2 := c.ListMembers(context.Background(), slug)
-		if err1 == nil || err2 == nil || len(doer.reqs) != 0 {
-			t.Errorf("slug %q: want errors and no request, got %v %v %d", slug, err1, err2, len(doer.reqs))
+		_, err3 := c.ListConnections(context.Background(), slug)
+		if err1 == nil || err2 == nil || err3 == nil || len(doer.reqs) != 0 {
+			t.Errorf("slug %q: want errors and no request, got %v %v %v %d", slug, err1, err2, err3, len(doer.reqs))
 		}
 	}
 	for _, slug := range []string{"acme", "acme-1", "a-b", "123", strings.Repeat("a", 39)} {

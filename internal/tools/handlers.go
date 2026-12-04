@@ -13,9 +13,10 @@ type Reader interface {
 	ListOrgs(ctx context.Context) ([]byte, error)
 	OpenOrg(ctx context.Context, slug string) ([]byte, error)
 	ListMembers(ctx context.Context, slug string) ([]byte, error)
+	ListConnections(ctx context.Context, slug string) ([]byte, error)
 }
 
-// Register adds the three tools to the server.
+// Register adds the four tools to the server.
 func Register(server *mcp.Server, reader Reader) {
 	defs := Definitions()
 	server.AddTool(defs[0], func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -23,6 +24,7 @@ func Register(server *mcp.Server, reader Reader) {
 	})
 	server.AddTool(defs[1], slugHandler(reader.OpenOrg))
 	server.AddTool(defs[2], slugHandler(reader.ListMembers))
+	server.AddTool(defs[3], slugHandler(reader.ListConnections))
 }
 
 func slugHandler(call func(ctx context.Context, slug string) ([]byte, error)) mcp.ToolHandler {

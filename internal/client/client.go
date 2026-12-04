@@ -68,6 +68,14 @@ func (c *Client) ListMembers(ctx context.Context, slug string) ([]byte, error) {
 	return c.get(ctx, "/api/orgs/"+url.PathEscape(slug)+"/members")
 }
 
+// ListConnections calls the operation listConnections and returns the body of the answer.
+func (c *Client) ListConnections(ctx context.Context, slug string) ([]byte, error) {
+	if !ValidSlug(slug) {
+		return nil, errInvalidSlug
+	}
+	return c.get(ctx, "/api/orgs/"+url.PathEscape(slug)+"/connections")
+}
+
 func refuseRedirect(*http.Request, []*http.Request) error {
 	return http.ErrUseLastResponse
 }

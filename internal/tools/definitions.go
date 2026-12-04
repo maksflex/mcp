@@ -10,6 +10,8 @@ const (
 	NameGetOrganization = "get_organization"
 	// NameListMembers is the name of the tool for the operation listMembers.
 	NameListMembers = "list_members"
+	// NameListConnections is the name of the tool for the operation listConnections.
+	NameListConnections = "list_connections"
 
 	// InputOrganization is the name of the input that holds the slug.
 	InputOrganization = "organization"
@@ -25,14 +27,18 @@ const (
 	descListMembers = "Get the members of one organization by its slug. " +
 		"The result shows the name, the role and the join date of each member. " +
 		"The token must have the scope members:read."
+	descListConnections = "Get the GitHub connections of one organization by its slug. " +
+		"The result shows the account name, the account type and the status of each connection. " +
+		"The token must have the scope connections:read."
 )
 
-// Definitions returns the three tools with their descriptions and schemas.
+// Definitions returns the four tools with their descriptions and schemas.
 func Definitions() []*mcp.Tool {
 	return []*mcp.Tool{
 		readTool(NameListOrganizations, descListOrganizations, noInputSchema()),
 		readTool(NameGetOrganization, descGetOrganization, slugInputSchema()),
 		readTool(NameListMembers, descListMembers, slugInputSchema()),
+		readTool(NameListConnections, descListConnections, slugInputSchema()),
 	}
 }
 

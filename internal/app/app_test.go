@@ -45,7 +45,7 @@ func TestConfig_LocalhostIsAllowed(t *testing.T) {
 		names = append(names, tool.Name)
 	}
 	slices.Sort(names)
-	want := "get_organization,list_members,list_organizations"
+	want := "get_organization,list_connections,list_members,list_organizations"
 	if got := strings.Join(names, ","); got != want {
 		t.Errorf("tools = %s, want %s", got, want)
 	}
@@ -73,6 +73,7 @@ func callTools(t *testing.T, r *running, count int) []string {
 		{Name: "list_organizations"},
 		{Name: "get_organization", Arguments: map[string]any{"organization": "acme"}},
 		{Name: "list_members", Arguments: map[string]any{"organization": "acme"}},
+		{Name: "list_connections", Arguments: map[string]any{"organization": "acme"}},
 	}
 	for _, params := range calls[:count] {
 		res, err := r.session.CallTool(context.Background(), params)
@@ -96,8 +97,8 @@ func TestServer_TokenNotInOutput(t *testing.T) {
 		env   map[string]string
 		calls int
 	}{
-		"valid token":   {map[string]string{"MAKSFLEX_TOKEN": fakeToken, "MAKSFLEX_API_URL": srv.URL}, 3},
-		"invalid token": {map[string]string{"MAKSFLEX_TOKEN": badToken, "MAKSFLEX_API_URL": srv.URL}, 3},
+		"valid token":   {map[string]string{"MAKSFLEX_TOKEN": fakeToken, "MAKSFLEX_API_URL": srv.URL}, 4},
+		"invalid token": {map[string]string{"MAKSFLEX_TOKEN": badToken, "MAKSFLEX_API_URL": srv.URL}, 4},
 		"no network":    {map[string]string{"MAKSFLEX_TOKEN": fakeToken, "MAKSFLEX_API_URL": dead.URL}, 1},
 	}
 	for name, tc := range cases {

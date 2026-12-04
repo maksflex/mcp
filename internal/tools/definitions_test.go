@@ -13,15 +13,15 @@ import (
 
 const steLintScript = "../../tools/ste-lint/ste-lint.py"
 
-// Covers: AGENT-15
+// Covers: AGENT-15, AGENT-18
 func TestTools_ReadOnlyHint(t *testing.T) {
 	session := connect(t, &fakeReader{})
 	list, err := session.ListTools(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list.Tools) != 3 {
-		t.Fatalf("server has %d tools, want 3", len(list.Tools))
+	if len(list.Tools) != 4 {
+		t.Fatalf("server has %d tools, want 4", len(list.Tools))
 	}
 	for _, tool := range list.Tools {
 		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
@@ -30,7 +30,7 @@ func TestTools_ReadOnlyHint(t *testing.T) {
 	}
 }
 
-// Covers: AGENT-15
+// Covers: AGENT-15, AGENT-18
 func TestTools_DescriptionsPassSTELint(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	if err != nil {

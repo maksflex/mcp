@@ -11,6 +11,7 @@ All tools only read data. No tool changes anything in MaksFlex.
 | `list_organizations` | Gets the organization of the agent token. |
 | `get_organization` | Gets one organization by its slug. |
 | `list_members` | Gets the members of one organization by its slug. |
+| `list_connections` | Gets the GitHub connections of one organization by its slug. |
 
 Each tool returns the JSON body of the API answer without a change. When the API returns an error, the tool returns an error with the API code and message.
 
@@ -32,6 +33,7 @@ An owner or an admin of the organization makes an agent token in the settings of
 |---|---|
 | `org:read` | `list_organizations`, `get_organization` |
 | `members:read` | `list_members` |
+| `connections:read` | `list_connections` |
 
 A call without the right scope returns the error `missing_scope`.
 

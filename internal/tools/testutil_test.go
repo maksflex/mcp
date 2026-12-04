@@ -26,6 +26,11 @@ func (f *fakeReader) ListMembers(_ context.Context, slug string) ([]byte, error)
 	return f.body, f.err
 }
 
+func (f *fakeReader) ListConnections(_ context.Context, slug string) ([]byte, error) {
+	f.slug = slug
+	return f.body, f.err
+}
+
 func connect(t *testing.T, reader tools.Reader) *mcp.ClientSession {
 	t.Helper()
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)

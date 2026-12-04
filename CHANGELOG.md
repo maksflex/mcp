@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/maksflex/mcp/compare/v0.1.0...v0.1.1) (2026-12-04)
+
+
+### Features
+
+* **tools:** add the tool list_connections ([#5](https://github.com/maksflex/mcp/issues/5)) ([a754ba2](https://github.com/maksflex/mcp/commit/a754ba2201556dbb313f078e9bfc72a7a86de277))
+
 ## 0.1.0 (2026-12-03)
 
 

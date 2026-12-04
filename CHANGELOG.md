@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/maksflex/mcp/compare/v0.1.1...v0.1.2) (2026-12-04)
+
+
+### Features
+
+* **tools:** add list_repositories and set_repository_tracking ([#8](https://github.com/maksflex/mcp/issues/8)) ([80db540](https://github.com/maksflex/mcp/commit/80db54067f8d4e68ba78150b5dd6d27d12bc4e6c))
+
 ## [0.1.1](https://github.com/maksflex/mcp/compare/v0.1.0...v0.1.1) (2026-12-04)
 
 

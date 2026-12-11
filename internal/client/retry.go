@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"time"
 )
 
@@ -15,7 +16,32 @@ const (
 	BaseBackoff = time.Second
 	// MaxJitter is the upper bound of the random time added to each wait.
 	MaxJitter = 250 * time.Millisecond
+	// MaxRetryAfter is the longest Retry-After value that the client waits for. A larger value ends the retries.
+	MaxRetryAfter = 10 * time.Second
 )
+
+const (
+	maxRetryAfterSeconds = 86400
+	maxRetryAfterDigits  = 5
+)
+
+// ParseRetryAfter reads a Retry-After value of whole seconds from 0 to 86400.
+// Any other value, for example a date, is not valid.
+func ParseRetryAfter(value string) (time.Duration, bool) {
+	if value == "" || len(value) > maxRetryAfterDigits {
+		return 0, false
+	}
+	for _, char := range value {
+		if char < '0' || char > '9' {
+			return 0, false
+		}
+	}
+	seconds, err := strconv.Atoi(value)
+	if err != nil || seconds > maxRetryAfterSeconds {
+		return 0, false
+	}
+	return time.Duration(seconds) * time.Second, true
+}
 
 func retryableStatus(status int) bool {
 	switch status {
@@ -33,8 +59,26 @@ func retryable(err error) bool {
 	return !errors.Is(err, errBodyTooLarge)
 }
 
-func backoff(retry int) time.Duration {
-	return BaseBackoff<<retry + rand.N(MaxJitter)
+func retryAfterOf(err error) (time.Duration, bool) {
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		return 0, false
+	}
+	return ParseRetryAfter(apiErr.RetryAfter)
+}
+
+func retryWait(retry int, err error) (time.Duration, bool) {
+	if retry >= MaxRetries || !retryable(err) {
+		return 0, false
+	}
+	wait := BaseBackoff << retry
+	if after, ok := retryAfterOf(err); ok {
+		if after > MaxRetryAfter {
+			return 0, false
+		}
+		wait = max(wait, after)
+	}
+	return wait + rand.N(MaxJitter), true
 }
 
 func sleep(ctx context.Context, d time.Duration) error {

@@ -14,6 +14,10 @@ import (
 const (
 	// RequestTimeout is the time limit of one HTTP attempt.
 	RequestTimeout = 10 * time.Second
+	// CodeReadTimeout is the time limit of one HTTP attempt of a read with code.
+	CodeReadTimeout = 60 * time.Second
+	// CallTimeLimit is the time limit of one call, with all attempts and waits.
+	CallTimeLimit = 120 * time.Second
 	// MaxBodyBytes is the largest answer body that the client accepts. A larger answer is an error.
 	// The answer of getPullRequest can be larger than 4 MiB.
 	MaxBodyBytes = 16 << 20
@@ -24,13 +28,14 @@ type Doer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
 
-// Options sets up a Client. Doer and Sleep have defaults for production use.
+// Options sets up a Client. Doer, Sleep, Now and NewKey have defaults for production use.
 type Options struct {
 	BaseURL   string
 	Token     string
 	UserAgent string
 	Doer      Doer
 	Sleep     func(ctx context.Context, d time.Duration) error
+	Now       func() time.Time
 	NewKey    func() string
 }
 
@@ -46,6 +51,9 @@ func New(opts Options) *Client {
 	}
 	if opts.Sleep == nil {
 		opts.Sleep = sleep
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
 	}
 	if opts.NewKey == nil {
 		opts.NewKey = newIdempotencyKey
@@ -91,19 +99,30 @@ func (c *Client) get(ctx context.Context, path string) ([]byte, error) {
 }
 
 func (c *Client) send(ctx context.Context, r request) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, CallTimeLimit)
+	defer cancel()
+	deadline := c.opts.Now().Add(CallTimeLimit)
 	for retry := 0; ; retry++ {
-		body, err := c.attempt(ctx, r)
-		if err == nil || retry >= MaxRetries || ctx.Err() != nil || !retryable(err) {
-			return body, err
+		body, err := c.attempt(ctx, r, c.attemptLimit(r, deadline))
+		if err == nil {
+			return body, nil
 		}
-		if err := c.opts.Sleep(ctx, backoff(retry)); err != nil {
+		wait, ok := retryWait(retry, err)
+		if !ok || ctx.Err() != nil || !c.opts.Now().Add(wait).Before(deadline) {
+			return nil, err
+		}
+		if err := c.opts.Sleep(ctx, wait); err != nil {
 			return nil, err
 		}
 	}
 }
 
-func (c *Client) attempt(ctx context.Context, r request) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, RequestTimeout)
+func (c *Client) attemptLimit(r request, deadline time.Time) time.Duration {
+	return min(r.timeout(), deadline.Sub(c.opts.Now()))
+}
+
+func (c *Client) attempt(ctx context.Context, r request, limit time.Duration) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	req, err := r.build(ctx, c.opts)
 	if err != nil {
@@ -111,12 +130,12 @@ func (c *Client) attempt(ctx context.Context, r request) ([]byte, error) {
 	}
 	resp, err := c.opts.Doer.Do(req)
 	if err != nil {
-		return nil, errNetwork
+		return nil, r.transportError(err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxBodyBytes+1))
 	if err != nil {
-		return nil, errBodyRead
+		return nil, r.bodyError(err)
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, newAPIError(resp, body)
@@ -130,6 +149,7 @@ func (c *Client) attempt(ctx context.Context, r request) ([]byte, error) {
 var (
 	errRequestInvalid = errors.New("request_failed: the request is not valid")
 	errNetwork        = errors.New("request_failed: the API did not answer in time or the network failed")
+	errCodeTimeout    = inputError("request_timeout", "the API did not answer in time. Call the tool again.")
 	errBodyRead       = errors.New("request_failed: the answer of the API was cut")
 	errBodyTooLarge   = errors.New("response_too_large: the answer of the API is larger than " +
 		strconv.Itoa(MaxBodyBytes>>20) + " MiB")

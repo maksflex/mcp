@@ -18,6 +18,7 @@ type Reader interface {
 	ListRepositories(ctx context.Context, slug string, filter client.RepositoryFilter) ([]byte, error)
 	ListPullRequests(ctx context.Context, slug string, filter client.PullRequestFilter) ([]byte, error)
 	GetPullRequest(ctx context.Context, slug, id string) ([]byte, error)
+	GetChangeGraph(ctx context.Context, slug, id string) ([]byte, error)
 }
 
 // Writer is the write access to the API that the tools need.
@@ -44,7 +45,8 @@ func Register(server *mcp.Server, api API) {
 	server.AddTool(defs[4], listRepositoriesHandler(reader))
 	server.AddTool(defs[5], setTrackingHandler(api))
 	server.AddTool(defs[6], listPullRequestsHandler(reader))
-	server.AddTool(defs[7], getPullRequestHandler(reader))
+	server.AddTool(defs[7], pullRequestHandler(reader.GetPullRequest))
+	server.AddTool(defs[8], pullRequestHandler(reader.GetChangeGraph))
 }
 
 func slugHandler(call func(ctx context.Context, slug string) ([]byte, error)) mcp.ToolHandler {

@@ -20,8 +20,8 @@ func TestTools_ReadOnlyHint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list.Tools) != 8 {
-		t.Fatalf("server has %d tools, want 8", len(list.Tools))
+	if len(list.Tools) != 9 {
+		t.Fatalf("server has %d tools, want 9", len(list.Tools))
 	}
 	for _, tool := range list.Tools {
 		readOnly := tool.Annotations != nil && tool.Annotations.ReadOnlyHint
@@ -31,7 +31,7 @@ func TestTools_ReadOnlyHint(t *testing.T) {
 	}
 }
 
-// Covers: AGENT-15, AGENT-18, PR-15
+// Covers: AGENT-15, AGENT-18, PR-15, GRAPH-34
 func TestTools_DescriptionsPassTheLint(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	if err != nil {

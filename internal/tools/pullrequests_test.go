@@ -116,9 +116,9 @@ func TestTools_DescriptionsEqualTheDesign(t *testing.T) {
 	}
 }
 
-// Covers: PR-15
+// Covers: PR-15, GRAPH-34
 func TestTools_AreReadOnly(t *testing.T) {
-	for _, name := range []string{tools.NameListPullRequests, tools.NameGetPullRequest} {
+	for _, name := range []string{tools.NameListPullRequests, tools.NameGetPullRequest, tools.NameGetChangeGraph} {
 		tool := findTool(t, name)
 		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
 			t.Errorf("%s has no readOnlyHint", name)

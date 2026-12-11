@@ -34,7 +34,7 @@ func listPullRequestsHandler(reader Reader) mcp.ToolHandler {
 	}
 }
 
-func getPullRequestHandler(reader Reader) mcp.ToolHandler {
+func pullRequestHandler(get func(ctx context.Context, slug, id string) ([]byte, error)) mcp.ToolHandler {
 	return func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		var args getPullRequestArgs
 		if err := decodeArgs(req.Params.Arguments, &args); err != nil {
@@ -44,6 +44,6 @@ func getPullRequestHandler(reader Reader) mcp.ToolHandler {
 		if slug == "" {
 			return errorResult(errInvalidInput), nil
 		}
-		return toResult(reader.GetPullRequest(ctx, slug, strings.TrimSpace(args.PullRequest)))
+		return toResult(get(ctx, slug, strings.TrimSpace(args.PullRequest)))
 	}
 }

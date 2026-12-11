@@ -92,3 +92,25 @@ func TestClient_GetPullRequestBusyKeepsTheRetryAfterTime(t *testing.T) {
 		t.Errorf("requests = %d, want %d", len(doer.reqs), 1+client.MaxRetries)
 	}
 }
+
+// Covers: PR-15
+func TestClient_BodyLimitIs16MiB(t *testing.T) {
+	if client.MaxBodyBytes != 16<<20 {
+		t.Errorf("MaxBodyBytes = %d, want 16 MiB", client.MaxBodyBytes)
+	}
+}
+
+// Covers: PR-15
+func TestClient_LargePullRequestIsReadUpToTheLimit(t *testing.T) {
+	text := func(n int) string { return `{"x":"` + strings.Repeat("a", n-8) + `"}` }
+	c, _, _ := newTestClient(step{status: 200, body: text(client.MaxBodyBytes)})
+	body, err := c.GetPullRequest(context.Background(), "acme", pullRequestID)
+	if err != nil || len(body) != client.MaxBodyBytes {
+		t.Fatalf("err = %v, length = %d, want the full body", err, len(body))
+	}
+	c, doer, _ := newTestClient(step{status: 200, body: text(client.MaxBodyBytes + 1)})
+	_, err = c.GetPullRequest(context.Background(), "acme", pullRequestID)
+	if err == nil || !strings.HasPrefix(err.Error(), "response_too_large:") || len(doer.reqs) != 1 {
+		t.Errorf("err = %v, requests = %d, want response_too_large and no retry", err, len(doer.reqs))
+	}
+}

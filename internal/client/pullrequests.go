@@ -9,10 +9,7 @@ import (
 // MaxPullRequestCursorLength is the largest length of a pull request cursor that the API accepts.
 const MaxPullRequestCursorLength = 200
 
-var (
-	errInvalidPullRequest = inputError("invalid_pull_request", "The pull request must be the id of a pull request, in the UUID format.")
-	errCursorTooLong      = inputError("invalid_cursor", "The cursor must be the value of the field next of a page.")
-)
+var errInvalidPullRequest = inputError("invalid_pull_request", "The pull request must be the id of a pull request, in the UUID format.")
 
 // PullRequestFilter is the optional repository filter and cursor of a pull request list.
 type PullRequestFilter struct {
@@ -52,7 +49,7 @@ func (f PullRequestFilter) values() (url.Values, error) {
 		query.Set("repository", f.Repository)
 	}
 	if len([]rune(f.Cursor)) > MaxPullRequestCursorLength {
-		return nil, errCursorTooLong
+		return nil, errInvalidCursor
 	}
 	if f.Cursor != "" {
 		query.Set("after", f.Cursor)

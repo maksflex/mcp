@@ -3,6 +3,7 @@ package client_test
 import (
 	"context"
 	"errors"
+	"net"
 	"testing"
 	"time"
 
@@ -43,6 +44,27 @@ func TestGetPullRequest_TimeoutIsNotRetried(t *testing.T) {
 	}
 	if len(doer.reqs) != 1 || len(rec.waits) != 0 {
 		t.Errorf("attempts = %d, waits = %v, want 1 attempt and no wait", len(doer.reqs), rec.waits)
+	}
+}
+
+type dialTimeout struct{}
+
+func (dialTimeout) Error() string   { return "dial tcp: i/o timeout" }
+func (dialTimeout) Timeout() bool   { return true }
+func (dialTimeout) Temporary() bool { return true }
+
+// Covers: AGENT-20
+func TestGetPullRequest_OtherTimeoutsAreNotRetried(t *testing.T) {
+	cases := map[string]step{
+		"net timeout":       {err: &net.OpError{Op: "dial", Net: "tcp", Err: dialTimeout{}}},
+		"body read timeout": {status: 200, body: `{"ok":`, bodyErr: context.DeadlineExceeded},
+	}
+	for name, s := range cases {
+		c, doer, rec := newTestClient(s)
+		_, err := getPR(c)
+		if err == nil || err.Error() != timeoutText || len(doer.reqs) != 1 || len(rec.waits) != 0 {
+			t.Errorf("%s: err = %v, attempts = %d, waits = %v, want %q after 1 attempt", name, err, len(doer.reqs), rec.waits, timeoutText)
+		}
 	}
 }
 

@@ -93,8 +93,9 @@ func TestClient_RetryAfterDateCountsAsNoHeader(t *testing.T) {
 	c, doer, rec := newTestClient(date)
 	_, err := listShort(c)
 	want := "busy: The server is busy. Try again."
-	if err == nil || err.Error() != want {
-		t.Errorf("err = %v, want %q", err, want)
+	var apiErr *client.APIError
+	if !errors.As(err, &apiErr) || err.Error() != want || apiErr.RetryAfter != "" {
+		t.Errorf("err = %v, want %q and no RetryAfter", err, want)
 	}
 	if len(doer.reqs) != 3 {
 		t.Errorf("attempts = %d, want 3", len(doer.reqs))

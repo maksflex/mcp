@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/maksflex/mcp/internal/client"
@@ -15,11 +16,12 @@ import (
 const fakeToken = "mfx_at_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 type step struct {
-	status int
-	body   string
-	header map[string]string
-	err    error
-	took   time.Duration
+	status  int
+	body    string
+	header  map[string]string
+	err     error
+	bodyErr error
+	took    time.Duration
 }
 
 type fakeClock struct{ now time.Time }
@@ -43,6 +45,9 @@ func (d *scriptedDoer) Do(req *http.Request) (*http.Response, error) {
 		StatusCode: s.status,
 		Header:     http.Header{},
 		Body:       io.NopCloser(strings.NewReader(s.body)),
+	}
+	if s.bodyErr != nil {
+		resp.Body = io.NopCloser(io.MultiReader(strings.NewReader(s.body), iotest.ErrReader(s.bodyErr)))
 	}
 	for k, v := range s.header {
 		resp.Header.Set(k, v)

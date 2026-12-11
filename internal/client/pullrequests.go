@@ -37,7 +37,7 @@ func (c *Client) GetPullRequest(ctx context.Context, slug, id string) ([]byte, e
 	if !uuidPattern.MatchString(id) {
 		return nil, errInvalidPullRequest
 	}
-	return c.get(ctx, pullRequestsPath(slug)+"/"+id)
+	return c.send(ctx, request{method: http.MethodGet, path: pullRequestsPath(slug) + "/" + id, codeRead: true})
 }
 
 func (f PullRequestFilter) values() (url.Values, error) {

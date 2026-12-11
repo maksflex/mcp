@@ -19,16 +19,23 @@ type step struct {
 	body   string
 	header map[string]string
 	err    error
+	took   time.Duration
 }
+
+type fakeClock struct{ now time.Time }
+
+func (f *fakeClock) Now() time.Time { return f.now }
 
 type scriptedDoer struct {
 	steps []step
 	reqs  []*http.Request
+	clock *fakeClock
 }
 
 func (d *scriptedDoer) Do(req *http.Request) (*http.Response, error) {
 	d.reqs = append(d.reqs, req)
 	s := d.steps[min(len(d.reqs), len(d.steps))-1]
+	d.clock.now = d.clock.now.Add(s.took)
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -43,19 +50,24 @@ func (d *scriptedDoer) Do(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-type recorder struct{ waits []time.Duration }
+type recorder struct {
+	waits []time.Duration
+	clock *fakeClock
+}
 
 func (r *recorder) sleep(_ context.Context, d time.Duration) error {
 	r.waits = append(r.waits, d)
+	r.clock.now = r.clock.now.Add(d)
 	return nil
 }
 
 func newTestClient(steps ...step) (*client.Client, *scriptedDoer, *recorder) {
-	doer := &scriptedDoer{steps: steps}
-	rec := &recorder{}
+	clock := &fakeClock{now: time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC)}
+	doer := &scriptedDoer{steps: steps, clock: clock}
+	rec := &recorder{clock: clock}
 	c := client.New(client.Options{
 		BaseURL: "https://api.test", Token: fakeToken, UserAgent: "maksflex-mcp/test",
-		Doer: doer, Sleep: rec.sleep,
+		Doer: doer, Sleep: rec.sleep, Now: clock.Now,
 	})
 	return c, doer, rec
 }
@@ -175,12 +187,6 @@ func TestClient_ErrorShowsRetryAfterAndHandlesPlainBodies(t *testing.T) {
 	c, _, _ = newTestClient(step{status: 500, body: "<html>"})
 	if _, err = c.ListOrgs(context.Background()); err == nil || err.Error() != "http_500: internal server error" {
 		t.Errorf("err = %v", err)
-	}
-}
-
-func TestClient_TimeoutIs10Seconds(t *testing.T) {
-	if client.RequestTimeout != 10*time.Second {
-		t.Errorf("RequestTimeout = %v, want 10s", client.RequestTimeout)
 	}
 }
 

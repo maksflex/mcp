@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/maksflex/mcp/internal/client"
 )
@@ -15,11 +16,12 @@ const repoID = "6f1c2f0e-3b1d-4c55-9a52-0d1f3f6f8a10"
 func ptrBool(b bool) *bool { return &b }
 
 func newKeyedClient(keys []string, steps ...step) (*client.Client, *scriptedDoer) {
-	doer := &scriptedDoer{steps: steps}
+	clock := &fakeClock{now: time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC)}
+	doer := &scriptedDoer{steps: steps, clock: clock}
 	next := 0
 	c := client.New(client.Options{
 		BaseURL: "https://api.test", Token: fakeToken, UserAgent: "maksflex-mcp/test",
-		Doer: doer, Sleep: (&recorder{}).sleep,
+		Doer: doer, Sleep: (&recorder{clock: clock}).sleep, Now: clock.Now,
 		NewKey: func() string { next++; return keys[next-1] },
 	})
 	return c, doer

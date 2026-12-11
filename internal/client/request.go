@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 type request struct {
@@ -15,6 +18,34 @@ type request struct {
 	query  url.Values
 	body   []byte
 	key    string
+
+	codeRead bool
+}
+
+func (r request) timeout() time.Duration {
+	if r.codeRead {
+		return CodeReadTimeout
+	}
+	return RequestTimeout
+}
+
+func (r request) transportError(err error) error {
+	if r.codeRead && isTimeout(err) {
+		return errCodeTimeout
+	}
+	return errNetwork
+}
+
+func (r request) bodyError(err error) error {
+	if r.codeRead && isTimeout(err) {
+		return errCodeTimeout
+	}
+	return errBodyRead
+}
+
+func isTimeout(err error) bool {
+	var netErr net.Error
+	return errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout())
 }
 
 func (r request) build(ctx context.Context, opts Options) (*http.Request, error) {

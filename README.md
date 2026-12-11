@@ -67,7 +67,11 @@ Replace `<token>` with your agent token.
 
 ## Network behavior
 
-Each request has a time limit of 10 seconds. The server retries a failed request at most 2 times, after about 1 second and then about 2 seconds. It retries only after a network error or after HTTP 502, 503 or 504. Each change request has one `Idempotency-Key`, and a retry sends the same key, so a retry does not change the repository twice.
+Each request has a time limit of 10 seconds. The tool `get_pull_request` has a time limit of 60 seconds for each request. The API can take up to 55 seconds to read the code. One tool call, with all its requests and waits, has a time limit of 120 seconds.
+
+The server retries a failed request at most 2 times, after about 1 second and then about 2 seconds. It retries only after a network error or after HTTP 502, 503 or 504. When the answer has the header `Retry-After` with whole seconds, the server waits the longer of the two times. When `Retry-After` is more than 10 seconds, the server does not retry. The tool error then shows the wait time. The server does not retry HTTP 429. When `get_pull_request` has a timeout, the server does not retry, and the tool returns the error `request_timeout`. The server does not start a wait that ends at or after the call limit of 120 seconds.
+
+Each change request has one `Idempotency-Key`, and a retry sends the same key, so a retry does not change the repository twice.
 
 ## Develop
 

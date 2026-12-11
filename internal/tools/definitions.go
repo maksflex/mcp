@@ -45,6 +45,8 @@ func Definitions() []*mcp.Tool {
 		readTool(NameListConnections, descListConnections, slugInputSchema()),
 		readTool(NameListRepositories, descListRepositories, listRepositoriesSchema()),
 		writeTool(NameSetRepositoryTracking, descSetRepositoryTracking, setTrackingSchema()),
+		readTool(NameListPullRequests, descListPullRequests, listPullRequestsSchema()),
+		readTool(NameGetPullRequest, descGetPullRequest, getPullRequestSchema()),
 	}
 }
 

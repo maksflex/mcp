@@ -2,7 +2,7 @@
 
 This program is a Model Context Protocol (MCP) server for MaksFlex. An AI agent uses it to read the data of your organization and to choose the repositories that MaksFlex tracks. The server talks to the agent on standard input and output (stdio).
 
-Five tools only read data. The tool `set_repository_tracking` changes data: it changes the tracking of one repository.
+Seven tools only read data. The tool `set_repository_tracking` changes data: it changes the tracking of one repository.
 
 ## Tools
 
@@ -13,9 +13,11 @@ Five tools only read data. The tool `set_repository_tracking` changes data: it c
 | `list_members` | Gets the members of one organization by its slug. |
 | `list_connections` | Gets the GitHub connections of one organization by its slug. |
 | `list_repositories` | Gets the repositories of one organization, with an optional search, an optional tracked filter and a cursor. |
+| `list_pull_requests` | Gets the open pull requests of the tracked repositories of one organization, newest change first, with an optional repository filter and a cursor. |
+| `get_pull_request` | Gets one pull request by its id, with its files and its code changes. |
 | `set_repository_tracking` | Changes the tracked flag, the shadow flag or both of one repository. Only an owner or an admin can do this. |
 
-`list_repositories` has the inputs `organization`, `search`, `tracked` and `cursor`. `set_repository_tracking` has the inputs `organization`, `repository` (the id of the repository), `tracked` and `shadow`. Set `tracked`, `shadow` or both.
+`list_repositories` has the inputs `organization`, `search`, `tracked` and `cursor`. `list_pull_requests` has the inputs `organization`, `repository` (the id of one repository) and `cursor`. `get_pull_request` has the inputs `organization` and `pull_request` (the id from `list_pull_requests`). A large pull request gives a large result. When `code.status` is `loading`, call the tool again after 5 seconds. `set_repository_tracking` has the inputs `organization`, `repository` (the id of the repository), `tracked` and `shadow`. Set `tracked`, `shadow` or both.
 
 Each tool returns the JSON body of the API answer without a change. When the API returns an error, the tool returns an error with the API code and message.
 
@@ -39,6 +41,7 @@ An owner or an admin of the organization makes an agent token in the settings of
 | `members:read` | `list_members` |
 | `connections:read` | `list_connections` |
 | `repositories:read` | `list_repositories` |
+| `pull-requests:read` | `list_pull_requests`, `get_pull_request` |
 | `repositories:write` | `set_repository_tracking` |
 
 A call without the right scope returns the error `missing_scope`.

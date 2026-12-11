@@ -101,3 +101,8 @@ func textOf(t *testing.T, res *mcp.CallToolResult) string {
 	}
 	return text.Text
 }
+
+func (f *fakeReader) GetChangeGraph(_ context.Context, slug, id string) ([]byte, error) {
+	f.op, f.slug, f.repoID = "GetChangeGraph", slug, id
+	return f.body, f.err
+}

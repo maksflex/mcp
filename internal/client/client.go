@@ -7,14 +7,16 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 )
 
 const (
 	// RequestTimeout is the time limit of one HTTP attempt.
 	RequestTimeout = 10 * time.Second
-	// MaxBodyBytes is the largest answer body that the client reads.
-	MaxBodyBytes = 4 << 20
+	// MaxBodyBytes is the largest answer body that the client accepts. A larger answer is an error.
+	// The answer of getPullRequest can be larger than 4 MiB.
+	MaxBodyBytes = 16 << 20
 )
 
 // Doer sends an HTTP request. The type *http.Client implements it.
@@ -112,12 +114,15 @@ func (c *Client) attempt(ctx context.Context, r request) ([]byte, error) {
 		return nil, errNetwork
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxBodyBytes))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxBodyBytes+1))
 	if err != nil {
 		return nil, errBodyRead
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, newAPIError(resp, body)
+	}
+	if len(body) > MaxBodyBytes {
+		return nil, errBodyTooLarge
 	}
 	return body, nil
 }
@@ -126,4 +131,6 @@ var (
 	errRequestInvalid = errors.New("request_failed: the request is not valid")
 	errNetwork        = errors.New("request_failed: the API did not answer in time or the network failed")
 	errBodyRead       = errors.New("request_failed: the answer of the API was cut")
+	errBodyTooLarge   = errors.New("response_too_large: the answer of the API is larger than " +
+		strconv.Itoa(MaxBodyBytes>>20) + " MiB")
 )

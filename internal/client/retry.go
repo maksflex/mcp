@@ -30,7 +30,7 @@ func retryable(err error) bool {
 	if errors.As(err, &apiErr) {
 		return retryableStatus(apiErr.Status)
 	}
-	return true
+	return !errors.Is(err, errBodyTooLarge)
 }
 
 func backoff(retry int) time.Duration {

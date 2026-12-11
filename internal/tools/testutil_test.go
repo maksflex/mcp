@@ -15,9 +15,10 @@ type fakeReader struct {
 	slug string
 	op   string
 
-	filter client.RepositoryFilter
-	repoID string
-	change client.RepositoryChange
+	filter   client.RepositoryFilter
+	prFilter client.PullRequestFilter
+	repoID   string
+	change   client.RepositoryChange
 }
 
 func (f *fakeReader) ListOrgs(context.Context) ([]byte, error) {
@@ -42,6 +43,16 @@ func (f *fakeReader) ListConnections(_ context.Context, slug string) ([]byte, er
 
 func (f *fakeReader) ListRepositories(_ context.Context, slug string, filter client.RepositoryFilter) ([]byte, error) {
 	f.op, f.slug, f.filter = "ListRepositories", slug, filter
+	return f.body, f.err
+}
+
+func (f *fakeReader) ListPullRequests(_ context.Context, slug string, filter client.PullRequestFilter) ([]byte, error) {
+	f.op, f.slug, f.prFilter = "ListPullRequests", slug, filter
+	return f.body, f.err
+}
+
+func (f *fakeReader) GetPullRequest(_ context.Context, slug, id string) ([]byte, error) {
+	f.op, f.slug, f.repoID = "GetPullRequest", slug, id
 	return f.body, f.err
 }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4](https://github.com/maksflex/mcp/compare/v0.1.3...v0.1.4) (2026-12-11)
+
+
+### Features
+
+* add the tool get_change_graph ([#17](https://github.com/maksflex/mcp/issues/17)) ([c16a5ea](https://github.com/maksflex/mcp/commit/c16a5eac13bc038b7c96aea224b30f7621fd7597))
+* **client:** wait for Retry-After and use longer time limits ([#15](https://github.com/maksflex/mcp/issues/15)) ([2a14991](https://github.com/maksflex/mcp/commit/2a14991365d8493ff076b056887a168bf6d5d661))
+
 ## [0.1.3](https://github.com/maksflex/mcp/compare/v0.1.2...v0.1.3) (2026-12-11)
 
 

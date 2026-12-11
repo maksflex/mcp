@@ -31,7 +31,7 @@ func TestTools_ReadOnlyHint(t *testing.T) {
 	}
 }
 
-// Covers: AGENT-15, AGENT-18, PR-15
+// Covers: AGENT-15, AGENT-18, PR-15, GRAPH-34
 func TestTools_DescriptionsPassTheLint(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	if err != nil {

@@ -48,6 +48,8 @@ func Definitions() []*mcp.Tool {
 		readTool(NameListPullRequests, descListPullRequests, listPullRequestsSchema()),
 		readTool(NameGetPullRequest, descGetPullRequest, getPullRequestSchema()),
 		readTool(NameGetChangeGraph, descGetChangeGraph, getChangeGraphSchema()),
+		readTool(NameGetPullRequestChecks, descGetPullRequestChecks, getPullRequestSchema()),
+		readTool(NameListReviewThreads, descListReviewThreads, getPullRequestSchema()),
 	}
 }
 

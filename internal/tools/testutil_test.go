@@ -106,3 +106,13 @@ func (f *fakeReader) GetChangeGraph(_ context.Context, slug, id string) ([]byte,
 	f.op, f.slug, f.repoID = "GetChangeGraph", slug, id
 	return f.body, f.err
 }
+
+func (f *fakeReader) GetPullRequestChecks(_ context.Context, slug, id string) ([]byte, error) {
+	f.op, f.slug, f.repoID = "GetPullRequestChecks", slug, id
+	return f.body, f.err
+}
+
+func (f *fakeReader) ListReviewThreads(_ context.Context, slug, id string) ([]byte, error) {
+	f.op, f.slug, f.repoID = "ListReviewThreads", slug, id
+	return f.body, f.err
+}

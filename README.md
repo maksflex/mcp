@@ -2,7 +2,7 @@
 
 This program is a Model Context Protocol (MCP) server for MaksFlex. An AI agent uses it to read the data of your organization and to choose the repositories that MaksFlex tracks. The server talks to the agent on standard input and output (stdio).
 
-Seven tools only read data. The tool `set_repository_tracking` changes data: it changes the tracking of one repository.
+Ten tools only read data. The tool `set_repository_tracking` changes data: it changes the tracking of one repository.
 
 ## Tools
 

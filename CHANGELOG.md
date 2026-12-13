@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/maksflex/mcp/compare/v0.1.4...v0.1.5) (2026-12-13)
+
+
+### Features
+
+* **tools:** get_pull_request_checks and list_review_threads ([#19](https://github.com/maksflex/mcp/issues/19)) ([ac7a4d4](https://github.com/maksflex/mcp/commit/ac7a4d4598dba0ac579857a5323623c5604f6bac))
+
 ## [0.1.4](https://github.com/maksflex/mcp/compare/v0.1.3...v0.1.4) (2026-12-11)
 
 

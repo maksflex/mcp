@@ -116,3 +116,8 @@ func (f *fakeReader) ListReviewThreads(_ context.Context, slug, id string) ([]by
 	f.op, f.slug, f.repoID = "ListReviewThreads", slug, id
 	return f.body, f.err
 }
+
+func (f *fakeReader) GetDependencyUpdates(_ context.Context, slug, id string) ([]byte, error) {
+	f.op, f.slug, f.repoID = "GetDependencyUpdates", slug, id
+	return f.body, f.err
+}

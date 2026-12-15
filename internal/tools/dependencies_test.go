@@ -26,6 +26,7 @@ const wantGetDependencyUpdates = "Get the dependency updates of one pull request
 	"When the state is ready, the result has the summary, the packages and the field incomplete. " +
 	"When incomplete is true, a dependency file can be missing from the result. " +
 	"When the state is building, call the tool again after 2 seconds. " +
+	"When the state is failed, MaksFlex starts a new try after 10 minutes. " +
 	"When the state is unavailable, the field reason gives the cause. " +
 	"The reason storage_off means that this server has the dependency updates off. It is not an error. " +
 	"A package with a version in malicious has a version that OSV marks as malicious. " +
@@ -36,7 +37,7 @@ const wantGetDependencyUpdates = "Get the dependency updates of one pull request
 	"The token must have the scope pull-requests:read."
 
 func dependencyArgs() map[string]any {
-	return map[string]any{"organization": "acme", "pull_request_id": pullRequestID}
+	return map[string]any{"organization": "acme", "pull_request": pullRequestID}
 }
 
 func dependencyResult(t *testing.T, reader *fakeReader) (text string, isError bool) {
@@ -107,8 +108,8 @@ func TestGetDependencyUpdates_ChecksInputsBeforeTheCall(t *testing.T) {
 	bad := []map[string]any{
 		nil,
 		{"organization": " "},
-		{"organization": "acme", "pull_request": pullRequestID},
-		{"organization": "acme", "pull_request_id": pullRequestID, "x": "1"},
+		{"organization": "acme", "pull_request_id": pullRequestID},
+		{"organization": "acme", "pull_request": pullRequestID, "x": "1"},
 	}
 	for _, args := range bad {
 		reader := &fakeReader{body: []byte(`{}`)}

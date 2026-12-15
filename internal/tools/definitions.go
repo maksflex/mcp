@@ -50,6 +50,7 @@ func Definitions() []*mcp.Tool {
 		readTool(NameGetChangeGraph, descGetChangeGraph, getChangeGraphSchema()),
 		readTool(NameGetPullRequestChecks, descGetPullRequestChecks, getPullRequestSchema()),
 		readTool(NameListReviewThreads, descListReviewThreads, getPullRequestSchema()),
+		readTool(NameGetDependencyUpdates, descGetDependencyUpdates, getDependencyUpdatesSchema()),
 	}
 }
 

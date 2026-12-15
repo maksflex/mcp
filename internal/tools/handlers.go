@@ -21,6 +21,7 @@ type Reader interface {
 	GetChangeGraph(ctx context.Context, slug, id string) ([]byte, error)
 	GetPullRequestChecks(ctx context.Context, slug, id string) ([]byte, error)
 	ListReviewThreads(ctx context.Context, slug, id string) ([]byte, error)
+	GetDependencyUpdates(ctx context.Context, slug, id string) ([]byte, error)
 }
 
 // Writer is the write access to the API that the tools need.
@@ -51,6 +52,7 @@ func Register(server *mcp.Server, api API) {
 	server.AddTool(defs[8], pullRequestHandler(reader.GetChangeGraph))
 	server.AddTool(defs[9], pullRequestHandler(reader.GetPullRequestChecks))
 	server.AddTool(defs[10], pullRequestHandler(reader.ListReviewThreads))
+	server.AddTool(defs[11], dependencyUpdatesHandler(reader.GetDependencyUpdates))
 }
 
 func slugHandler(call func(ctx context.Context, slug string) ([]byte, error)) mcp.ToolHandler {

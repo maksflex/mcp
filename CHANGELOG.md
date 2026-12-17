@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/maksflex/mcp/compare/v0.1.5...v0.1.6) (2026-12-15)
+
+
+### Features
+
+* **tools:** add get_dependency_updates ([#22](https://github.com/maksflex/mcp/issues/22)) ([aeb7648](https://github.com/maksflex/mcp/commit/aeb7648b6c4c52888a2343e93d5a4462791bfdda))
+
 ## [0.1.5](https://github.com/maksflex/mcp/compare/v0.1.4...v0.1.5) (2026-12-13)
 
 
